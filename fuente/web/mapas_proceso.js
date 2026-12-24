@@ -175,7 +175,7 @@ const ESCENAS = {
       dibujo: persona(52, 30, { izq: [-26, -64], der: [15, -92], animo: 'mal' }) + mesa(-8, 48, 170) + ordenador(-20, 16, 0.85) + papel(-78, 0, 0.75, -8) + papel(-74, -10, 0.75, 6, K.rojo) + bocadillo(-14, -72, ['¿Y esto?'], 74) },
   ],
   app: [
-    { titulo: 'Pedido', texto: ['La app avisa de lo que está', 'a punto de acabarse'],
+    { titulo: 'Pedido', texto: ['Marcas lo que falta y sale', 'el pedido ya preparado'],
       dibujo: movil(-52, 42, 1.65, 'aviso') + persona(40, 42, { der: [30, -84] }) + lata(92, 42, 0.9) },
     { titulo: 'Recepción', texto: ['Formulario corto y ya queda', 'apuntado, sin copiar nada'],
       dibujo: camion(-30, 38, 0.86) + persona(70, 42, { izq: [-22, -68], ropa: K.verde }) + movil(46, 2, 0.7, 'form', -6) },

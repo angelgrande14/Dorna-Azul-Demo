@@ -110,6 +110,13 @@ nav a:hover { background: #ffffff1c; color: #fff; }
 .comparar { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-size: 13.500px; color: var(--suave); }
 .comparar b { display: block; font-size: 20px; color: var(--texto); }
 .pesos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+a.boton-app { display: block; text-align: center; text-decoration: none; }
+.app-cuerpo .marcar { grid-template-columns: 22px 1fr auto; gap: 11px; align-items: center; font-size: 15.500px; cursor: pointer; }
+.app-cuerpo .marcar input { width: 22px; height: 22px; padding: 0; margin: 0; accent-color: var(--mar-oscuro); }
+.pide { display: grid; gap: 5px; }
+.pie-fijo { position: sticky; bottom: 0; display: grid; gap: 10px; margin-bottom: -16px; padding: 10px 0 16px; background: #f5f8fa; }
+.ficha-lista .historial li { padding-inline: 0; }
+.ficha-lista strong small { font-weight: 400; }
 .app-cuerpo .pesos input { text-align: center; padding: 11px 2px; font-weight: 700; }
 .app-cuerpo .pesos input.mal { background: var(--rojo-claro); border-color: var(--rojo); color: #9c2b21; }
 

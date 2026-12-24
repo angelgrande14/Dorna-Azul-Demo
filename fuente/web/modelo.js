@@ -2,7 +2,8 @@
   const GRUPOS = { entra: ['Lo que entra', '#cfe5f0'], hay: ['Lo que hay', '#f3e4c3'], sale: ['Lo que sale', '#d5ecdf'], revisa: ['Lo que se comprueba', '#fbe3ad'] };
   const CAJAS = {
     proveedor: [10, 60, 'Proveedor', 'entra', 'A quién se le compra.', { Nombre: 'Bateas do Sur', Producto: 'Mejillón cocido' }],
-    albaran: [10, 185, 'Albarán', 'entra', 'Lo que dice el papel y lo que llega de verdad, línea a línea.', { Fecha: '3 nov 2026', 'En el papel': '640 kg', Recibido: '640 kg', Temperatura: '−20 °C' }],
+    pedido: [10, 185, 'Pedido', 'entra', 'Lo que se pide a cada proveedor. Cuando llega, la entrada ya sale rellena.', { Proveedor: 'Envases Miño', 'Latas OL-120': '12.000 ud', 'Cajas de cartón': '1.500 ud', Estado: 'Recibido' }],
+    albaran: [10, 310, 'Albarán', 'entra', 'Lo que dice el papel y lo que llega de verdad, línea a línea.', { Fecha: '3 nov 2026', 'En el papel': '640 kg', Recibido: '640 kg', Temperatura: '−20 °C' }],
     producto: [222, 60, 'Producto', 'hay', 'Materia prima, envases y conservas, con su mínimo, su peso y su coste.', { Nombre: 'Mejillones en escabeche', Código: 'PT-MEJ', 'Peso objetivo': '115 g', Margen: '±3 %', Coste: '1,34 € por lata' }],
     lote: [222, 185, 'Lote', 'hay', 'Todo lo que se compró o se fabricó junto. Un lote fabricado recuerda de qué lotes salió.', { Código: 'F-261104', 'Sale de': 'ME-2611-03', Fabricado: '4 nov 2026', Caduca: '31 dic 2031' }],
     ubicacion: [434, 60, 'Ubicación', 'hay', 'El sitio exacto: cámara, estantería o muelle.', { Código: 'T1-04', Zona: 'Terminado 1', 'Último recuento': 'hace 2 días' }],
@@ -15,13 +16,14 @@
     cliente: [10, 435, 'Cliente', 'sale', 'Quién compra y en qué país está. De aquí sale el mapa.', { Nombre: 'Distribuidor París', País: 'Francia' }],
   };
   const W = 160, H = 62;
-  const FLECHAS = [['proveedor', 'albaran'], ['albaran', 'lote'], ['producto', 'lote'], ['lote', 'palet'], ['ubicacion', 'palet'], ['palet', 'movimiento'], ['movimiento', 'stock'], ['recuento', 'movimiento', 'ajuste'], ['lote', 'pesaje'], ['movimiento', 'envio'], ['envio', 'cliente']];
+  const FLECHAS = [['proveedor', 'pedido'], ['pedido', 'albaran'], ['albaran', 'lote'], ['producto', 'lote'], ['lote', 'palet'], ['ubicacion', 'palet'], ['palet', 'movimiento'], ['movimiento', 'stock'], ['recuento', 'movimiento', 'ajuste'], ['lote', 'pesaje'], ['movimiento', 'envio'], ['envio', 'cliente']];
 
   const flecha = ([a, b, t]) => {
     const [x1, y1] = CAJAS[a], [x2, y2] = CAJAS[b];
     let d;
     if (x1 === x2) d = `M${x1 + W / 2} ${y1 + H}V${y2 - 9}`;
     else if (y1 === y2) d = x1 < x2 ? `M${x1 + W} ${y1 + H / 2}H${x2 - 9}` : `M${x1} ${y1 + H / 2}H${x2 + W + 9}`;
+    else if (x1 < x2) d = `M${x1 + W} ${y1 + H / 2}C${x1 + W + 34} ${y1 + H / 2} ${x2 - 40} ${y2 + H / 2} ${x2 - 9} ${y2 + H / 2}`;
     else d = `M${x1} ${y1 + H - 12}C${x1 - 30} ${y1 + H} ${x2 + W + 30} ${y2 - 20} ${x2 + W + 7} ${y2 + 14}`;
     return `<path d="${d}" fill="none" stroke="${K.navy}" stroke-width="2.500" marker-end="url(#punta)"/>${t ? `<text x="${(x1 + x2 + W) / 2 + 2}" y="${y1 + H / 2 - 13}" text-anchor="middle" font-size="13.500" fill="#3b5064">${t}</text>` : ''}`;
   };

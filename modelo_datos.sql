@@ -24,6 +24,7 @@ create table producto (
   codigo text not null check (codigo ~ '^[A-Z0-9]{2,5}$'),   -- abreviatura para la etiqueta: MEJ, LAT
   unidad text not null check (unidad in ('ud','kg','l')),
   stock_minimo numeric,
+  stock_objetivo numeric check (stock_objetivo >= stock_minimo),   -- hasta dónde se rellena al pedir
   peso_objetivo_g numeric,            -- los dos solo en producto terminado
   tolerancia_pct numeric check (tolerancia_pct > 0),
   unique (tipo, codigo)
@@ -48,9 +49,33 @@ create table lote (
   unique (producto_id, codigo)
 );
 
+create table compra (                 -- a quién se compra cada material y en qué cantidades
+  producto_id int not null references producto,
+  proveedor_id int not null references proveedor,
+  multiplo numeric not null default 1 check (multiplo > 0),
+  cantidad_habitual numeric check (cantidad_habitual > 0),   -- vacío si no va en el pedido habitual
+  primary key (producto_id, proveedor_id)
+);
+
+create table pedido (
+  id serial primary key,
+  proveedor_id int not null references proveedor,
+  estado text not null default 'borrador' check (estado in ('borrador','pedido','recibido','cancelado')),
+  usuario_id int not null references usuario,
+  creado_en timestamptz not null default now()
+);
+
+create table pedido_linea (
+  pedido_id int not null references pedido,
+  producto_id int not null references producto,
+  cantidad numeric not null check (cantidad > 0),
+  primary key (pedido_id, producto_id)
+);
+
 create table albaran (
   id serial primary key,
   proveedor_id int not null references proveedor,
+  pedido_id int references pedido,    -- vacío si llega sin pedido
   numero text not null,
   fecha date not null,
   estado text not null default 'borrador' check (estado in ('borrador','confirmado')),
@@ -153,6 +178,28 @@ create view etiqueta as               -- lo que se lee debajo del QR: A-02 y ENV
   join ubicacion u on u.id = b.ubicacion_asignada_id
   join lote l on l.id = b.lote_id
   join producto p on p.id = l.producto_id;
+
+create view por_pedir as              -- lo que propone la pantalla de pedidos, contando lo que ya viene
+  with hay as (
+    select l.producto_id, sum(s.cantidad) as cantidad
+    from stock s
+    join bulto b on b.id = s.bulto_id
+    join lote l on l.id = b.lote_id
+    group by l.producto_id
+  ), viene as (
+    select pl.producto_id, sum(pl.cantidad) as cantidad
+    from pedido_linea pl
+    join pedido pe on pe.id = pl.pedido_id
+    where pe.estado = 'pedido'
+    group by pl.producto_id
+  )
+  select p.id as producto_id, c.proveedor_id, coalesce(h.cantidad, 0) as hay, coalesce(v.cantidad, 0) as en_camino,
+         ceil((p.stock_objetivo - coalesce(h.cantidad, 0) - coalesce(v.cantidad, 0)) / c.multiplo) * c.multiplo as propuesta
+  from producto p
+  join compra c on c.producto_id = p.id
+  left join hay h on h.producto_id = p.id
+  left join viene v on v.producto_id = p.id
+  where coalesce(h.cantidad, 0) + coalesce(v.cantidad, 0) < p.stock_minimo * 1.25;
 
 create view bajo_minimo as
   select p.id, p.nombre, p.stock_minimo, coalesce(sum(s.cantidad), 0) as cantidad

@@ -1,5 +1,6 @@
 const ICONOS = {
   inicio: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  pedido: 'M3 4h2.5L8 15h9.500L20 7H6.500M9.500 19.500h.01M16.500 19.500h.01',
   entrada: 'M12 3v11M7 10l5 5 5-5M4 20h16',
   ficha: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM16 18h4v2h-4z',
   pesaje: 'M5 20h14l-2-9H7zM12 11V7M8 7h8a4 4 0 0 0-8 0zM12 14v3',
@@ -19,9 +20,25 @@ function qr(codigo) {
 
 const qrConCodigo = (codigo, sitio, producto) => `<div class="qr-codigo">${qr(codigo)}<b>${esc(sitio)}</b><em>${esc(producto)}</em></div>`;
 
+async function copiarTexto(texto) {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = texto;
+    document.body.append(area);
+    area.select();
+    const copiado = document.execCommand('copy');
+    area.remove();
+    return copiado;
+  }
+}
+
 const app = (() => {
   const PANTALLAS = [
     ['inicio', 'Inicio', 'Lo urgente arriba y botones grandes'],
+    ['pedido', 'Pedir material', 'Ves lo que queda, marcas y sale el resumen'],
     ['entrada', 'Entrada', 'Eliges proveedor y propone lo de la última vez'],
     ['ficha', 'Qué lleva cada palet', 'Escaneas el QR y ves qué hay y qué ha pasado'],
     ['pesaje', 'Pesaje', 'Pesas cinco latas y avisa si alguna se sale'],
@@ -29,13 +46,14 @@ const app = (() => {
     ['recuento', 'Recuento', 'Cuentas sin ver la cifra esperada'],
     ['descuadres', 'Descuadres', 'Solo lo que no coincide, con su motivo'],
   ];
-  const PROVEEDORES = {
-    'Pescados Costa Norte': { producto: 'Sardina congelada', cantidad: 600, unidad: 'kg', lote: 'S-2612-02', caduca: '2027-11-30', zona: 'Cámara 1', temperatura: -19 },
-    'Bateas do Sur': { producto: 'Mejillón cocido', cantidad: 480, unidad: 'kg', lote: 'ME-2612-05', caduca: '2027-06-15', zona: 'Cámara 1', temperatura: -20 },
-    'Envases Miño': { producto: 'Latas vacías OL-120', cantidad: 12000, unidad: 'ud', lote: 'L-7802', caduca: '', zona: 'Estantería A' },
-    'Aceites Val Claro': { producto: 'Aceite de oliva', cantidad: 1000, unidad: 'l', lote: 'AO-2612', caduca: '2028-05-31', zona: 'Estantería A' },
+  const COMPRAS = {
+    'Latas vacías OL-120': { proveedor: 'Envases Miño', unidad: 'ud', minimo: 8000, objetivo: 18000, paso: 4000, cantidad: 12000, lote: 'L-7802', caduca: '', zona: 'Estantería A' },
+    'Cajas de cartón': { proveedor: 'Envases Miño', unidad: 'ud', minimo: 800, objetivo: 2000, paso: 500, cantidad: 1500, lote: 'C-318', caduca: '', zona: 'Estantería A' },
+    'Aceite de oliva': { proveedor: 'Aceites Val Claro', unidad: 'l', minimo: 300, objetivo: 1000, paso: 200, cantidad: 1000, lote: 'AO-2612', caduca: '2028-05-31', zona: 'Estantería A' },
+    'Mejillón cocido': { proveedor: 'Bateas do Sur', unidad: 'kg', minimo: 300, objetivo: 800, paso: 80, cantidad: 480, lote: 'ME-2612-05', caduca: '2027-06-15', zona: 'Cámara 1', temperatura: -20 },
+    'Sardina congelada': { proveedor: 'Pescados Costa Norte', unidad: 'kg', minimo: 200, objetivo: 800, paso: 100, cantidad: 600, lote: 'S-2612-02', caduca: '2027-11-30', zona: 'Cámara 1', temperatura: -19 },
   };
-  const MINIMOS = { 'Latas vacías OL-120': 8000 };
+  const ESTADOS = { falta: ['Falta', K.rojo, K.rojo], justo: ['Justo', '#8a5a00', K.amarillo], bien: ['Bien', K.verde, K.verde] };
   const PESAJES = { malo: [115, 116, 114, 109, 115], bueno: [115, 116, 114, 115, 117] };
   const OBJETIVO = 115;
   const MARGEN = 0.03;
@@ -47,8 +65,11 @@ const app = (() => {
   const PREFIJOS = { 'Cámara 1': 'C1', 'Estantería A': 'A', 'Terminado 1': 'T1' };
 
   const inicial = () => ({
-    pantalla: 'inicio', codigo: 'DA-1040', destino: 'Expedición', proveedor: 'Pescados Costa Norte', siguiente: 1043, tostada: '', error: '',
+    pantalla: 'inicio', codigo: 'DA-1040', destino: 'Expedición', entra: 'Sardina congelada', siguiente: 1043, tostada: '', error: '',
     pesos: PESAJES.malo, resultado: null, ajustando: null, corregido: null,
+    pedido: {}, resumen: false, enCamino: {},
+    ultimo: { cuando: 'del 1 de diciembre', lineas: { 'Latas vacías OL-120': 12000, 'Cajas de cartón': 1500, 'Aceite de oliva': 1000 } },
+    habitual: { 'Latas vacías OL-120': 8000, 'Cajas de cartón': 1000, 'Aceite de oliva': 600, 'Mejillón cocido': 400, 'Sardina congelada': 500 },
     bultos: {
       'DA-1040': { producto: 'Mejillones en escabeche', lote: 'F-261214', unidad: 'latas', zona: 'Terminado 1', hueco: 4, caduca: '2031-12-31' },
       'DA-1031': { producto: 'Sardina congelada', lote: 'S-2606-04', unidad: 'kg', zona: 'Cámara 1', hueco: 2, caduca: '2027-01-28' },
@@ -74,7 +95,7 @@ const app = (() => {
   const stock = (codigo) => e.movimientos.filter((m) => m.codigo === codigo).reduce((s, m) => s + m.cantidad, 0);
   const total = (producto) => Object.keys(e.bultos).filter((c) => e.bultos[c].producto === producto).reduce((s, c) => s + stock(c), 0);
   const caduca = (f) => (f ? fechaCorta(fecha(0, f), true) : 'no caduca');
-  const cabecera = (titulo) => `<div class="app-cabecera"><button type="button" data-ir="inicio" aria-label="Volver al inicio">${icono('atras')}</button><h3 tabindex="-1">${titulo}</h3></div>`;
+  const cabecera = (titulo, volver = 'inicio') => `<div class="app-cabecera"><button type="button" data-ir="${volver}" aria-label="Volver">${icono('atras')}</button><h3 tabindex="-1">${titulo}</h3></div>`;
   const error = () => (e.error ? `<div class="aviso mal" role="alert">${esc(e.error)}</div>` : '');
   const valor = (n) => $(`#pantalla [name="${n}"]`).value.trim();
   const mover = (codigo, tipo, cantidad) => e.movimientos.push({ codigo, tipo, cantidad, quien: 'Marta', cuando: 'hoy, ahora mismo' });
@@ -82,29 +103,73 @@ const app = (() => {
   const sitio = (b) => `${PREFIJOS[b.zona]}-${String(b.hueco).padStart(2, '0')}`;
   const huecoLibre = (zona) => 1 + Math.max(0, ...Object.values(e.bultos).filter((b) => b.zona === zona).map((b) => b.hueco));
 
+  const productosDe = (proveedor) => Object.keys(COMPRAS).filter((p) => COMPRAS[p].proveedor === proveedor);
+  const conLoQueViene = (p) => total(p) + (e.enCamino[p] || 0);
+  const estado = (p, n = conLoQueViene(p)) => (n < COMPRAS[p].minimo ? 'falta' : n < COMPRAS[p].minimo * 1.25 ? 'justo' : 'bien');
+  const sugerido = (p) => Math.max(1, Math.ceil((COMPRAS[p].objetivo - conLoQueViene(p)) / COMPRAS[p].paso)) * COMPRAS[p].paso;
+  const porUrgencia = () => Object.keys(COMPRAS).sort((a, b) => conLoQueViene(a) / COMPRAS[a].minimo - conLoQueViene(b) / COMPRAS[b].minimo);
+  const textoResumen = () => { const n = Object.keys(e.pedido).length; return n ? `Ver el resumen (${n})` : 'Ver el resumen'; };
+
+  function porProveedor() {
+    const grupos = {};
+    Object.entries(e.pedido).forEach(([p, n]) => {
+      const { proveedor } = COMPRAS[p];
+      grupos[proveedor] = [...(grupos[proveedor] || []), [p, n]];
+    });
+    return grupos;
+  }
+  const mensaje = (proveedor, lineas) => `Hola, ${proveedor}:\n\nQueremos hacer este pedido:\n${lineas.map(([p, n]) => `- ${p}: ${num(n)} ${COMPRAS[p].unidad}`).join('\n')}\n\n¿Nos confirmáis cuándo llegaría? Gracias.\n\nMarta, Dorna Azul`;
+  const correo = (proveedor, lineas) => `mailto:?subject=${encodeURIComponent('Pedido de Dorna Azul')}&body=${encodeURIComponent(mensaje(proveedor, lineas).replace(/\n/g, '\r\n'))}`;
+
+  function filaPedido(p) {
+    const c = COMPRAS[p], hay = total(p), viene = e.enCamino[p] || 0, n = e.pedido[p], marcado = n !== undefined;
+    const ancho = (v) => (v / Math.max(c.objetivo, hay + viene)) * 100;
+    const [texto, color] = viene ? ['En camino', '#1b5f8f'] : ESTADOS[estado(p)];
+    return `<div><label class="marcar"><input type="checkbox" data-pedir="${p}" ${marcado ? 'checked' : ''}><strong>${p}<small>Quedan ${num(hay)} ${c.unidad}, ${viene ? `vienen ${num(viene)}` : `mínimo ${num(c.minimo)}`}</small></strong><b style="color:${color}">${texto}</b></label>
+      <div class="carril"><i style="width:${ancho(hay + viene)}%;background:${K.mar};opacity:.35"></i><i style="width:${ancho(hay)}%;background:${ESTADOS[estado(p, hay)][2]}"></i><u style="left:${ancho(c.minimo)}%"></u></div>
+      <div class="pide" ${marcado ? '' : 'hidden'}><div class="cantidad"><button type="button" data-sumar="${p}" data-paso="${-c.paso}" aria-label="Quitar ${num(c.paso)}">−</button><input type="number" min="1" inputmode="numeric" data-cuanto="${p}" aria-label="Cuánto pedir de ${p}" value="${marcado ? n : ''}"><button type="button" data-sumar="${p}" data-paso="${c.paso}" aria-label="Añadir ${num(c.paso)}">+</button></div><small>${c.unidad}, de ${num(c.paso)} en ${num(c.paso)}</small></div></div>`;
+  }
+
   const VISTAS = {
     inicio() {
-      const bajos = Object.entries(MINIMOS).filter(([p, m]) => total(p) < m);
+      const bajos = Object.keys(COMPRAS).filter((p) => total(p) < COMPRAS[p].minimo);
+      const urgentes = Object.keys(COMPRAS).filter((p) => estado(p) === 'falta').length;
       return `<div class="app-cabecera"><div><h3 tabindex="-1">Buenos días, Marta</h3><span>Jueves, 24 de diciembre</span></div></div>
         <div class="app-cuerpo">
-          ${bajos.map(([p, m]) => `<div class="aviso mal"><strong>${p}: por debajo del mínimo</strong>Quedan ${num(total(p))} y el mínimo es ${num(m)}</div>`).join('')}
+          ${bajos.map((p) => `<div class="aviso ${estado(p) === 'falta' ? 'mal' : ''}"><strong>${p}: por debajo del mínimo</strong>Quedan ${num(total(p))} y el mínimo es ${num(COMPRAS[p].minimo)}${e.enCamino[p] ? `. Vienen ${num(e.enCamino[p])}` : ''}</div>`).join('')}
           <div class="aviso"><strong>Sardina congelada, lote S-2606-04</strong>Caduca en 35 días: úsala primero</div>
           <div class="mosaico">
             ${[['entrada', 'Entrada'], ['salida', 'Salida'], ['pesaje', 'Pesaje'], ['ficha', 'Escanear']].map(([p, t]) => `<button type="button" data-ir="${p}">${icono(p)}${t}</button>`).join('')}
+            <button type="button" class="ancha" data-ir="pedido">${icono('pedido')}<span>Pedir material</span>${urgentes ? `<span class="chapa">${urgentes}</span>` : ''}</button>
             <button type="button" class="ancha" data-ir="recuento">${icono('recuento')}<span>Hoy toca: Estantería A</span></button>
             <button type="button" class="ancha" data-ir="descuadres">${icono('descuadres')}<span>Descuadres</span>${e.descuadres.length ? `<span class="chapa">${e.descuadres.length}</span>` : ''}</button>
           </div>
         </div>`;
     },
+    pedido() {
+      if (e.resumen) {
+        return `${cabecera('Resumen del pedido', 'pedido')}<div class="app-cuerpo">
+          <div class="ficha-lista">${Object.entries(porProveedor()).map(([proveedor, lineas]) => `<div><strong>${proveedor}</strong>
+            <ul class="historial">${lineas.map(([p, n]) => `<li><span>${p}</span><b>${num(n)} ${COMPRAS[p].unidad}</b></li>`).join('')}</ul>
+            <div class="par"><button type="button" class="boton-app segundo" data-copiar="${proveedor}">Copiar</button><a class="boton-app segundo" href="${esc(correo(proveedor, lineas))}">Correo</a></div></div>`).join('')}</div>
+          <button type="button" class="boton-app" data-hacer="confirmarPedido">Marcar como pedido</button>
+          <button type="button" class="boton-app segundo" data-hacer="guardarHabitual">Guardar como habitual</button></div>`;
+      }
+      return `${cabecera('Pedir material')}<div class="app-cuerpo">
+        <div class="campo">Empezar con<div class="segmentos"><button type="button" data-cargar="falta">Lo que falta</button><button type="button" data-cargar="ultimo">El último</button><button type="button" data-cargar="habitual">El habitual</button></div></div>
+        <div class="ficha-lista">${porUrgencia().map(filaPedido).join('')}</div>
+        <div class="pie-fijo"><button type="button" class="boton-app" data-hacer="verResumen">${textoResumen()}</button></div></div>`;
+    },
     entrada() {
-      const p = PROVEEDORES[e.proveedor];
+      const p = COMPRAS[e.entra], pedido = e.enCamino[e.entra], cantidad = pedido || p.cantidad;
+      const opciones = (lista, elegida) => lista.map((n) => `<option ${n === elegida ? 'selected' : ''}>${n}</option>`).join('');
       return `${cabecera('Entrada de mercancía')}<div class="app-cuerpo">
-        <label>Proveedor<select name="proveedor">${Object.keys(PROVEEDORES).map((n) => `<option ${n === e.proveedor ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <div class="aviso bien">Relleno con lo de la última vez. Cambia solo lo que sea distinto.</div>
-        <div class="campo">Producto<input name="producto" value="${esc(p.producto)}" readonly></div>
+        <label>Proveedor<select name="proveedor">${opciones([...new Set(Object.values(COMPRAS).map((c) => c.proveedor))], p.proveedor)}</select></label>
+        <div class="aviso bien">${pedido ? `Relleno con lo que pediste: ${num(pedido)} ${p.unidad}.` : 'Relleno con lo de la última vez.'} Cambia solo lo que sea distinto.</div>
+        <label>Producto<select name="producto">${opciones(productosDe(p.proveedor), e.entra)}</select></label>
         <div class="par">
-          <label>En el albarán (${p.unidad})<input name="albaran" type="number" min="1" inputmode="decimal" value="${p.cantidad}"></label>
-          <label>Recibido (${p.unidad})<input name="recibido" type="number" min="1" inputmode="decimal" value="${p.cantidad}"></label>
+          <label>En el albarán (${p.unidad})<input name="albaran" type="number" min="1" inputmode="decimal" value="${cantidad}"></label>
+          <label>Recibido (${p.unidad})<input name="recibido" type="number" min="1" inputmode="decimal" value="${cantidad}"></label>
         </div>
         <div class="par">
           <label>Lote<input name="lote" maxlength="20" value="${esc(p.lote)}"></label>
@@ -204,16 +269,29 @@ const app = (() => {
     e.corregido = null;
   }
 
-  const ir = (pantalla) => { e.pantalla = pantalla; e.ajustando = null; };
+  const ir = (pantalla) => {
+    e.pantalla = pantalla;
+    e.ajustando = null;
+    e.resumen = false;
+    if (pantalla === 'entrada') e.entra = Object.keys(e.enCamino)[0] || e.entra;
+  };
+
+  function cargar(origen) {
+    const faltan = porUrgencia().filter((p) => estado(p) !== 'bien');
+    e.pedido = origen === 'falta' ? Object.fromEntries(faltan.map((p) => [p, sugerido(p)])) : { ...(origen === 'ultimo' ? e.ultimo.lineas : e.habitual) };
+    const texto = { falta: 'Marcado lo que falta o va justo.', ultimo: `Cargado el pedido ${e.ultimo.cuando}.`, habitual: 'Cargado el pedido habitual.' }[origen];
+    e.tostada = origen === 'falta' && !faltan.length ? 'Ahora no hace falta pedir nada.' : `${texto} Cambia lo que quieras.`;
+  }
 
   const ACCIONES = {
     guardarEntrada() {
-      const p = PROVEEDORES[e.proveedor], albaran = Number(valor('albaran')), recibido = Number(valor('recibido')), lote = valor('lote');
+      const p = COMPRAS[e.entra], albaran = Number(valor('albaran')), recibido = Number(valor('recibido')), lote = valor('lote');
       if (!(recibido > 0) || !(albaran > 0) || !lote) { e.error = 'Falta la cantidad o el lote.'; return; }
       if (p.temperatura && !(Number(valor('temperatura')) <= -15)) { e.error = 'Temperatura demasiado alta para congelado: avisa a calidad antes de aceptarlo.'; return; }
       const codigo = `DA-${e.siguiente++}`;
-      e.bultos[codigo] = { producto: p.producto, lote, unidad: p.unidad, zona: p.zona, hueco: huecoLibre(p.zona), caduca: p.caduca ? valor('caduca') : '' };
+      e.bultos[codigo] = { producto: e.entra, lote, unidad: p.unidad, zona: p.zona, hueco: huecoLibre(p.zona), caduca: p.caduca ? valor('caduca') : '' };
       mover(codigo, 'Entrada', recibido);
+      delete e.enCamino[e.entra];
       e.codigo = codigo;
       const falta = albaran - recibido;
       ir('ficha');
@@ -241,6 +319,23 @@ const app = (() => {
       e.resultado = { bien: contados.length - mal.length, mal: mal.length };
     },
     repetir() { e.resultado = null; },
+    verResumen() {
+      const cantidades = Object.values(e.pedido);
+      if (!cantidades.length) e.error = 'Marca al menos un producto.';
+      else if (cantidades.some((n) => !(n > 0))) e.error = 'Falta alguna cantidad.';
+      else e.resumen = true;
+    },
+    guardarHabitual() {
+      e.habitual = { ...e.pedido };
+      e.tostada = 'Guardado. Lo tienes siempre en «El habitual».';
+    },
+    confirmarPedido() {
+      Object.entries(e.pedido).forEach(([p, n]) => { e.enCamino[p] = (e.enCamino[p] || 0) + n; });
+      e.ultimo = { cuando: 'de hoy', lineas: e.pedido };
+      e.pedido = {};
+      e.resumen = false;
+      e.tostada = 'Pedido apuntado. Cuando llegue, la entrada saldrá ya rellena.';
+    },
   };
 
   function alPulsar(ev) {
@@ -257,6 +352,15 @@ const app = (() => {
       $$('#pantalla [data-contar]').forEach((c) => { c.value = stock(c.dataset.contar) - (c.dataset.contar === 'DA-1022' && !yaCorregido ? 200 : 0); });
       return;
     }
+    if (d.sumar) {
+      e.pedido[d.sumar] = Math.max(0, e.pedido[d.sumar] + Number(d.paso));
+      $(`#pantalla [data-cuanto="${d.sumar}"]`).value = e.pedido[d.sumar];
+      return;
+    }
+    if (d.copiar) {
+      copiarTexto(mensaje(d.copiar, porProveedor()[d.copiar])).then((copiado) => { b.textContent = copiado ? 'Copiado' : 'No se pudo copiar'; });
+      return;
+    }
     if (d.destino) {
       e.destino = d.destino;
       $$('#pantalla [data-destino]').forEach((s) => s.setAttribute('aria-pressed', s === b));
@@ -265,6 +369,7 @@ const app = (() => {
     }
     if (d.ir) ir(d.ir);
     else if (d.hacer) ACCIONES[d.hacer]();
+    else if (d.cargar) cargar(d.cargar);
     else if (d.abrir) e.ajustando = d.abrir;
     else if (d.recontar) {
       e.descuadres = e.descuadres.filter((x) => x.codigo !== d.recontar);
@@ -290,8 +395,24 @@ const app = (() => {
     pestanas($('#lista-pantallas'), (v) => { ir(v); pintar(); });
     const raiz = $('#pantalla');
     raiz.addEventListener('click', alPulsar);
-    raiz.addEventListener('input', (ev) => { if (ev.target.dataset.peso) evaluarPesos(); });
-    raiz.addEventListener('change', (ev) => { if (ev.target.name === 'proveedor') { e.proveedor = ev.target.value; pintar(); } });
+    raiz.addEventListener('input', ({ target }) => {
+      if (target.dataset.peso) evaluarPesos();
+      if (target.dataset.cuanto) e.pedido[target.dataset.cuanto] = Number(target.value);
+    });
+    raiz.addEventListener('change', ({ target }) => {
+      if (target.name === 'proveedor' || target.name === 'producto') {
+        const suyos = productosDe(target.value);
+        e.entra = target.name === 'producto' ? target.value : suyos.find((p) => e.enCamino[p]) || suyos[0];
+        pintar();
+      } else if (target.dataset.pedir) {
+        const p = target.dataset.pedir, pide = $('.pide', target.closest('.ficha-lista > div'));
+        if (target.checked) e.pedido[p] = sugerido(p);
+        else delete e.pedido[p];
+        pide.hidden = !target.checked;
+        $('input', pide).value = e.pedido[p] || '';
+        $('#pantalla [data-hacer="verResumen"]').textContent = textoResumen();
+      }
+    });
     $('#reiniciar').addEventListener('click', () => { e = inicial(); pintar(); });
     pintar();
   }

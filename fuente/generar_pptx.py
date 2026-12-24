@@ -248,6 +248,11 @@ def sacar_imagenes():
     }
     for p in ("inicio", "entrada", "ficha", "salida", "pesaje", "recuento", "descuadres"):
         r[p] = capturar(IMAGENES / f"{p}.png", ".telefono", 376, 740, pulsa + f"pulsa('#lista-pantallas [data-valor=\"{p}\"]');", escala=2)
+    marcar = pulsa + "pulsa('#lista-pantallas [data-valor=pedido]'); pulsa('[data-cargar=falta]');"
+    resumir = marcar + "pulsa('[data-hacer=verResumen]');"
+    recibir = resumir + "pulsa('[data-hacer=confirmarPedido]'); pulsa('#lista-pantallas [data-valor=entrada]');"
+    for nombre, pasos in (("marcar", marcar), ("resumir", resumir), ("recibir", recibir)):
+        r[nombre] = capturar(IMAGENES / f"{nombre}.png", ".telefono", 376, 740, pasos, escala=2)
     return r
 
 
@@ -287,6 +292,8 @@ def horas(prs):
 
 def pantallas(prs, img):
     grupos = [
+        ("Pedir lo que falta, sin hacer cuentas", "Se puede empezar por lo que falta, por el último pedido o por el habitual, y cambiar lo que haga falta. Lo que ya viene en camino no se vuelve a proponer. Pregunta: ¿quién hace los pedidos y cómo decide cuánto?",
+         [("marcar", "**1. Marcar.** Lo que falta ya sale propuesto"), ("resumir", "**2. Pedir.** Un resumen para cada proveedor"), ("recibir", "**3. Recibir.** La entrada ya viene rellena")]),
         ("Apuntar es escanear y confirmar", "Entrada: se elige proveedor y propone lo de la última vez. Debajo del QR se lee a qué sitio va el palet y qué tipo de producto es; lo demás está en la app. Mejor enseñarlo tocando la web.",
          [("inicio", "**Inicio.** Lo urgente, arriba"), ("entrada", "**Entrada.** Propone lo de la última vez"), ("ficha", "**Palet.** Qué lleva y qué ha pasado"), ("salida", "**Salida.** Cuánto y a dónde")]),
         ("Comprobar sin hojas ni calculadora", "En el recuento no se enseña la cifra esperada a propósito, para que se cuente de verdad.",
@@ -422,15 +429,15 @@ def modelo(prs, img):
 def cierre(prs):
     l = Lamina(prs, "Qué nos falta saber y cómo lo probaríamos", "Apunta las respuestas: son la base de la siguiente versión.", aviso=None)
     l.texto("**Preguntas para ti**", 0.6, 1.5, 6, 0.45, 21, NAVY)
-    preguntas = ["¿Qué pasos del primer mapa no son así?", "¿Se apuntan los consumos y las mermas?", "¿Se pesa la lata llena, el neto o el escurrido?", "¿Se recuenta todo o solo el producto terminado?", "¿Cuántos contáis y cada cuánto?", "¿Qué dato te gustaría tener y hoy no tienes?"]
+    preguntas = ["¿Qué pasos del primer mapa no son así?", "¿Quién hace los pedidos y cómo decide cuánto?", "¿Se apuntan los consumos y las mermas?", "¿Se pesa la lata llena, el neto o el escurrido?", "¿Se recuenta todo o solo el producto terminado?", "¿Cuántos contáis y cada cuánto?", "¿Qué dato te gustaría tener y hoy no tienes?"]
     for i, p in enumerate(preguntas):
-        c = l.bloque(0.6, 2.13 + i * 0.75, 0.46, 0.46, NAVY, MSO_SHAPE.OVAL)
+        c = l.bloque(0.6, 2.13 + i * 0.7, 0.46, 0.46, NAVY, MSO_SHAPE.OVAL)
         c.text_frame.margin_left = c.text_frame.margin_right = 0
         c.text_frame.text = str(i + 1)
         parrafo = c.text_frame.paragraphs[0]
         parrafo.alignment = PP_ALIGN.CENTER
         parrafo.runs[0].font.size, parrafo.runs[0].font.bold, parrafo.runs[0].font.color.rgb = Pt(15), True, BLANCO
-        l.texto(p, 1.25, 2.13 + i * 0.75, 5.5, 0.46, 18, ancla=MSO_ANCHOR.MIDDLE)
+        l.texto(p, 1.25, 2.13 + i * 0.7, 5.5, 0.46, 18, ancla=MSO_ANCHOR.MIDDLE)
     l.texto("**Una prueba pequeña**", 7.4, 1.5, 5.3, 0.45, 21, NAVY)
     pasos = ["**Una sola zona.** El resto sigue como siempre.", "**En paralelo con Excel.** Si falla, no se pierde nada.", "**Solo entradas, salidas y recuento.** Lo demás, después.", "**Se mide.** Tiempo de recuento y descuadres, antes y después."]
     for i, p in enumerate(pasos):

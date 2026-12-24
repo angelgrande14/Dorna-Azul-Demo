@@ -17,7 +17,8 @@ VISTAS = {
     "con-app": ("#con-app", 1400, 940, ""),
     "pantallas": ("#pantallas", 1400, 1080, ""),
     **{f"app-{p}": (".telefono", 376, 740, PULSAR + f"pulsa('#lista-pantallas [data-valor=\"{p}\"]');")
-       for p in ("inicio", "entrada", "ficha", "pesaje", "salida", "recuento", "descuadres")},
+       for p in ("inicio", "pedido", "entrada", "ficha", "pesaje", "salida", "recuento", "descuadres")},
+    "app-resumen": (".telefono", 376, 740, PULSAR + "pulsa('#lista-pantallas [data-valor=pedido]'); pulsa('[data-cargar=ultimo]'); pulsa('[data-hacer=verResumen]');"),
     **{f"caso-{c}": ("#casos", 1400, 860, PULSAR + f"pulsa('#lista-casos [data-valor=\"{c}\"]');")
        for c in ("retirada", "llenado", "recuento", "caducidad")},
     "datos-1": ("#datos", 1400, 1500, ""),
@@ -69,6 +70,27 @@ PRUEBAS = """<script>(() => {
     ok('al repetir el recuento ya cuadra todo', texto().includes('3 de 3 cuadran'));
     ir('pesaje'); ok('retiene el lote con una lata de 109 g', texto().includes('Lote retenido'));
     pulsa('[data-hacer=otroPesaje]'); ok('acepta el lote bueno', texto().includes('Lote correcto'));
+
+    const marcados = () => document.querySelectorAll('#pantalla [data-pedir]:checked').length;
+    const pide = (p) => Number(q(`[data-cuanto="${p}"]`).value);
+    pulsa('#reiniciar'); ir('pedido');
+    ok('pedir: salen los 5 materiales, sin marcar', document.querySelectorAll('[data-pedir]').length === 5 && marcados() === 0);
+    pulsa('[data-hacer=verResumen]'); ok('no hay resumen sin marcar nada', texto().includes('Marca al menos un producto'));
+    pulsa('[data-cargar=falta]'); ok('lo que falta: 3 materiales y 12.000 latas', marcados() === 3 && pide('Latas vacías OL-120') === 12000);
+    pulsa('[data-cargar=ultimo]'); ok('el último: 1.500 cajas y 1.000 l de aceite', marcados() === 3 && pide('Cajas de cartón') === 1500 && pide('Aceite de oliva') === 1000);
+    pulsa('[data-sumar="Cajas de cartón"][data-paso="500"]'); pulsa('[data-pedir="Aceite de oliva"]');
+    ok('al quitar uno, el botón lo refleja', q('[data-hacer=verResumen]').textContent === 'Ver el resumen (2)');
+    pulsa('[data-hacer=verResumen]');
+    const enlaces = [...document.querySelectorAll('#pantalla a[href^="mailto:"]')], cuerpo = decodeURIComponent(enlaces[0].href);
+    ok('el resumen junta por proveedor y respeta los cambios', enlaces.length === 1 && cuerpo.includes('Latas vacías OL-120: 12.000 ud') && cuerpo.includes('Cajas de cartón: 2.000 ud') && !texto().includes('Aceite'));
+    pulsa('[data-hacer=guardarHabitual]'); pulsa('[data-hacer=confirmarPedido]');
+    ok('lo pedido queda en camino', texto().includes('vienen 12.000'));
+    pulsa('[data-cargar=falta]'); ok('no propone pedir dos veces lo mismo', marcados() === 2 && !q('[data-pedir="Latas vacías OL-120"]').checked);
+    pulsa('[data-cargar=habitual]'); ok('el pedido habitual se puede cambiar', marcados() === 2 && pide('Cajas de cartón') === 2000);
+    ir('inicio'); ok('el inicio dice que ya viene', texto().includes('Vienen 12.000'));
+    ir('entrada'); ok('la entrada sale rellena con lo pedido', q('[name=producto]').value === 'Latas vacías OL-120' && q('[name=recibido]').value === '12000');
+    pulsa('[data-hacer=guardarEntrada]'); ir('pedido');
+    ok('al recibirlo sube el stock: 6.600 + 12.000 = 18.600', texto().includes('Quedan 18.600 ud') && !texto().includes('vienen 12.000'));
 
     panel.cambiar({ medida: 'importe', mercado: 'todo', producto: -1, pais: -1, vista: 'mundo' });
     const total = panel.sumar(panel.elegir());
