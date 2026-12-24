@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Dorna Azul: una idea para el almacén de la conservera</title>
+<style>/*{{CSS}}*/</style>
+</head>
+<body>
+<header class="barra">
+  <div class="barra-dentro">
+    <a class="marca" href="#inicio"><span id="logo" aria-hidden="true"></span>Dorna Azul</a>
+    <nav aria-label="Secciones">
+      <a href="#hoy">Hoy</a><a href="#con-app">Con la app</a><a href="#pantallas">Pantallas</a><a href="#casos">Casos</a><a href="#datos">Datos</a><a href="#modelo">Modelo</a><a href="#siguiente">Siguiente paso</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section id="inicio" class="portada">
+  <div class="ancho portada-dentro">
+    <div>
+      <h1>Que el almacén deje de vivir en papeles</h1>
+      <p class="entradilla">Una idea para apuntar cada entrada y cada salida una sola vez, contar por zonas sin parar la planta y sacarle partido a los datos.</p>
+      <div class="botones"><a class="boton claro" href="#pantallas">Probar la app</a><a class="boton contorno" href="#datos">Ver los datos</a></div>
+      <p class="nota">Es una demo: Dorna Azul no existe y todas las cifras son inventadas.</p>
+    </div>
+    <div id="lata-portada"></div>
+  </div>
+  <div class="rayas" aria-hidden="true"></div>
+</section>
+
+<section id="hoy">
+  <div class="ancho grande">
+    <h2>Así nos imaginamos el trabajo hoy</h2>
+    <p class="entradilla">Papel, hojas y Excel. Lo marcado con <span class="duda">?</span> es una suposición nuestra: dinos qué no es así.</p>
+    <div id="mapa-hoy" class="mapa-proceso"></div>
+  </div>
+</section>
+
+<section id="con-app" class="blanca">
+  <div class="ancho grande">
+    <h2>El mismo recorrido con la app</h2>
+    <p class="entradilla">Cada paso se apunta en el momento, con el móvil. Nadie vuelve a copiarlo.</p>
+    <div id="mapa-app" class="mapa-proceso"></div>
+  </div>
+</section>
+
+<section id="pantallas">
+  <div class="ancho">
+    <h2>Prueba la app</h2>
+    <p class="entradilla">Toca lo que quieras: lo que saques en una pantalla se descuenta en las demás. Nada se guarda ni se envía.</p>
+    <div class="demo">
+      <div id="lista-pantallas" class="lista-pantallas" role="tablist" aria-orientation="vertical" aria-label="Pantallas de la app"></div>
+      <div class="telefono-zona">
+        <div class="telefono"><div id="pantalla" class="pantalla" role="tabpanel" aria-label="Pantalla de la app"></div></div>
+        <button id="reiniciar" class="enlace" type="button">Empezar la demo de cero</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="casos" class="blanca">
+  <div class="ancho">
+    <h2>Cuatro momentos en los que se nota</h2>
+    <div id="lista-casos" class="tabs" role="tablist" aria-label="Casos">
+      <button role="tab" data-valor="retirada" type="button">Un lote sale mal</button>
+      <button role="tab" data-valor="llenado" type="button">Latas mal llenadas</button>
+      <button role="tab" data-valor="recuento" type="button">El día del recuento</button>
+      <button role="tab" data-valor="caducidad" type="button">Caduca o se acaba</button>
+    </div>
+    <div id="caso" role="tabpanel" aria-label="Caso elegido"></div>
+  </div>
+</section>
+
+<section id="datos">
+  <div class="ancho grande">
+    <h2>Lo que los datos pueden contar</h2>
+    <p class="entradilla">Si cada salida queda apuntada, esto sale solo. Toca un país o elige un producto y todo se recalcula.</p>
+    <div id="panel"></div>
+  </div>
+</section>
+
+<section id="modelo" class="blanca">
+  <div class="ancho">
+    <h2>Qué guarda la app por dentro</h2>
+    <p class="entradilla">El stock no lo escribe nadie: sale de sumar lo que entra y restar lo que sale. Toca una caja para ver un ejemplo.</p>
+    <div id="diagrama"></div>
+  </div>
+</section>
+
+<section id="siguiente">
+  <div class="ancho dos-columnas">
+    <div>
+      <h2>Qué nos falta saber</h2>
+      <ol class="preguntas">
+        <li>¿Qué pasos del primer mapa no son así?</li>
+        <li>¿Se apuntan hoy los consumos y las mermas de producción?</li>
+        <li>¿Se pesa la lata llena, el neto o el escurrido? ¿Cuántas por lote?</li>
+        <li>¿El recuento incluye materia prima y envases, o solo producto terminado?</li>
+        <li>¿Cuánta gente recuenta y cada cuánto?</li>
+        <li>¿Qué dato te gustaría tener y hoy no tienes?</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Cómo lo probaríamos</h2>
+      <ul class="pasos">
+        <li><strong>Una sola zona del almacén.</strong> El resto sigue como siempre.</li>
+        <li><strong>En paralelo con Excel.</strong> Si la app falla, no se pierde nada.</li>
+        <li><strong>Solo entradas, salidas y recuento.</strong> Producción y ventas, después.</li>
+        <li><strong>Se mide.</strong> Tiempo de recuento y descuadres, antes y después.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="rayas" aria-hidden="true"></div>
+</section>
+</main>
+
+<script>const DATOS = /*{{DATOS}}*/null; const QR = /*{{QR}}*/null;</script>
+<script>/*{{JS}}*/</script>
+</body>
+</html>
